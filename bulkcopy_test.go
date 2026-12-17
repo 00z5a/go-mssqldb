@@ -4,6 +4,7 @@
 package mssql
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/hex"
@@ -479,11 +480,11 @@ func setupTable(ctx context.Context, t *testing.T, conn *sql.Conn, tableName str
 	[test_binaryn] BINARY  NULL,
 	[test_binary_16n] BINARY(16)  NULL,
 	[test_intvarchar] [varchar](4) NULL,
-	[test_int64nvarchar] [varchar](6) NULL,
-	[test_int32nvarchar] [varchar](5) NULL,
-	[test_int16nvarchar] [varchar](4) NULL,
-	[test_int8nvarchar] [varchar](3) NULL,
-	[test_intnvarchar] [varchar](4) NULL,
+	[test_int64nvarchar] [nvarchar](6) NULL,
+	[test_int32nvarchar] [nvarchar](5) NULL,
+	[test_int16nvarchar] [nvarchar](4) NULL,
+	[test_int8nvarchar] [nvarchar](3) NULL,
+	[test_intnvarchar] [nvarchar](4) NULL,
 	[test_nullfloat] [float] NULL,
 	[test_nullstring] [nvarchar](50) NULL,
 	[test_nullbyte] [tinyint] NULL,
@@ -810,4 +811,20 @@ func TestBulkcopyFailure(t *testing.T) {
 	defer stmt.Close()
 	_, err = stmt.ExecContext(ctx)
 	assert.NoError(t, err)
+}
+
+func TestBulkMakeParamIntegerToNVarChar(t *testing.T) {
+	bulk := &Bulk{}
+	for _, typeID := range []uint8{typeNVarChar, typeNChar, typeNText} {
+		col := columnStruct{ti: typeInfo{TypeId: typeID, Size: 20}}
+		for _, val := range []interface{}{int64(-12), int32(-12), int16(-12), int8(-12), int(-12)} {
+			param, err := bulk.makeParam(val, col)
+			if err != nil {
+				t.Fatalf("type %#x, %T: %v", typeID, val, err)
+			}
+			if want := str2ucs2("-12"); !bytes.Equal(param.buffer, want) || param.ti.Size != len(want) {
+				t.Errorf("type %#x, %T: got % x (size %d), want % x", typeID, val, param.buffer, param.ti.Size, want)
+			}
+		}
+	}
 }
