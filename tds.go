@@ -610,11 +610,16 @@ type loginHeader struct {
 // done manually rather than using bytes and binary packages
 // for performance reasons
 func str2ucs2(s string) []byte {
-	res := utf16.Encode([]rune(s))
-	ucs2 := make([]byte, 2*len(res))
-	for i := 0; i < len(res); i++ {
-		ucs2[2*i] = byte(res[i])
-		ucs2[2*i+1] = byte(res[i] >> 8)
+	// A string never has more UTF-16 code units than UTF-8 bytes,
+	// so this capacity is enough for any input.
+	ucs2 := make([]byte, 0, 2*len(s))
+	for _, r := range s {
+		if r > 0xFFFF {
+			r1, r2 := utf16.EncodeRune(r)
+			ucs2 = binary.LittleEndian.AppendUint16(ucs2, uint16(r1))
+			r = r2
+		}
+		ucs2 = binary.LittleEndian.AppendUint16(ucs2, uint16(r))
 	}
 	return ucs2
 }

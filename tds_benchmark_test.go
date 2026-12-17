@@ -1,6 +1,7 @@
 package mssql
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -26,6 +27,15 @@ func BenchmarkStr2ucs2_Medium(b *testing.B) {
 
 func BenchmarkStr2ucs2_Long(b *testing.B) {
 	s := "This is a longer string that might appear in connection strings or query text for benchmark purposes"
+	b.SetBytes(int64(len(s)))
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		sideeffect = str2ucs2(s)
+	}
+}
+
+func BenchmarkStr2ucs2_NonASCII(b *testing.B) {
+	s := strings.Repeat("数据库连接", 20)
 	b.SetBytes(int64(len(s)))
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {

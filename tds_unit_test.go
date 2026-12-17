@@ -351,6 +351,16 @@ func TestStr2ucs2(t *testing.T) {
 			input:    "日",
 			expected: []byte{0xe5, 0x65}, // U+65E5 in little-endian
 		},
+		{
+			name:     "surrogate pair after ASCII",
+			input:    "a😀",
+			expected: []byte{0x61, 0x00, 0x3d, 0xd8, 0x00, 0xde}, // U+1F600 is D83D DE00
+		},
+		{
+			name:     "invalid UTF-8",
+			input:    "\xffa",
+			expected: []byte{0xfd, 0xff, 0x61, 0x00}, // U+FFFD replaces the invalid byte
+		},
 	}
 
 	for _, tt := range tests {
