@@ -96,7 +96,7 @@ func getAuth(config msdsn.Config) (integratedauth.IntegratedAuthenticator, error
 func utf16le(val string) []byte {
 	var v []byte
 	for _, r := range val {
-		if utf16.IsSurrogate(r) {
+		if r > 0xFFFF {
 			r1, r2 := utf16.EncodeRune(r)
 			v = append(v, byte(r1), byte(r1>>8))
 			v = append(v, byte(r2), byte(r2>>8))
